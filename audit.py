@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Check libraries against templates/: print each drift and exit 1 if there is any.
+
+    python3 audit.py                 # LIBRARIES and libraries.local.txt, beside this repo
+    python3 audit.py ../dj-mint      # the repos named
+    python3 audit.py ../dj-lsp/python   # a repo whose Python project is in a subfolder
+
+The path names the Python project (where pyproject.toml is); the repo is its git root. Each
+file is looked for in the project first, then at the repo root, except the files that must be at
+the root (.claude/settings.json, CLAUDE.md, .github/).
+
+Changes nothing: a person or agent decides whether the repo or the template is wrong.
+Standard library only.
+
+A check a repo skips on purpose is listed in its pyproject.toml, with the reason:
+
+    [tool.django-lib-conventions.skip]
+    matrix = "installs the sibling checkouts; there is no matrix to run"
+"""
+
+import ast
+import itertools
+import os
+import re
+import subprocess
+import sys
+
+try:
+    import tomllib
+except ImportError:  # Python < 3.11
+    tomllib = None
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATES = os.path.join(HERE, "templates")
+# Python projects beside this repo, as paths from the parent folder. Public ones only: the rest
+# go in libraries.local.txt (gitignored), one path per line.
+LIBRARIES = (
+    "dj-mint",
+    "dj-spry",
+    "dj-encore",
+    "dj-lsp/python",
+)
+LOCAL_LIBRARIES = os.path.join(HERE, "libraries.local.txt")
+
+# Copied as is: these must match the template byte for byte
+IDENTICAL = (".claude/settings.json", "CLAUDE.md", ".python-version")
+# Read where tools and GitHub look for them: the repo root, never a subfolder
+AT_ROOT = (".claude/settings.json", "CLAUDE.md")
+# Kept under another name in templates/: prek would run a .pre-commit-config.yaml there as a
+# nested project. A new library copies it to the name on the right.
+RENAMED = {"pre-commit-config.yaml": ".pre-commit-config.yaml"}
+RECIPES = ("sync", "test", "matrix", "bench", "lint", "fmt", "type", "check", "build")
+GITIGNORE = (".venv/", "__pycache__/", "dist/")
+SUITE_IMPORT = "../django-lib-conventions/django-suite.justfile"
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def libraries():
+    """LIBRARIES, then the ones in libraries.local.txt (blank lines and # comments skipped)."""
+    local = [line.strip() for line in (read(LOCAL_LIBRARIES) or "").splitlines()]
+    return [*LIBRARIES, *(line for line in local if line and not line.startswith("#"))]
+
+
+def template(rel):
+    text = read(os.path.join(TEMPLATES, rel))
+    assert text is not None, f"templates/{rel} is missing"
+    return text
+
+
+def toml_section(text, header):
+    """The lines of one [section] (without its header), full-line comments dropped."""
+    lines, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("["):
+            inside = line.strip() == f"[{header}]"
+            continue
+        if inside and not line.lstrip().startswith("#"):
+            lines.append(line.rstrip())
+    while lines and not lines[-1]:
+        lines.pop()
+    return lines
+
+
+def hook_ids(text):
+    return set(re.findall(r"^\s*- id:\s*(\S+)", text or "", re.MULTILINE))
+
+
+def workflow_pairs(text):
+    """(python, django) pairs a test.yml matrix runs: `include:` pairs, or the product of the
+    `python:` and `django:` lists minus `exclude:` pairs."""
+    pair = re.compile(r'\{\s*python:\s*"([\d.]+)",\s*django:\s*"([^"]+)"\s*\}')
+    include, exclude, pythons, djangos, block = set(), set(), [], [], None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("include:", "exclude:")):
+            block = stripped[:7]
+            continue
+        if m := re.match(r"(python|django):\s*\[(.*)\]", stripped):
+            values = re.findall(r'"([^"]+)"', m.group(2))
+            (pythons if m.group(1) == "python" else djangos).extend(values)
+            block = None
+            continue
+        if m := pair.search(stripped):
+            (include if block == "include" else exclude).add(m.groups())
+    if include:
+        return include
+    return set(itertools.product(pythons, djangos)) - exclude
+
+
+def nox_pairs(text):
+    """(python, django) pairs from noxfile.py's `_MATRIX = {python: [django, ...]}`."""
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "_MATRIX" for t in node.targets
+        ):
+            matrix = ast.literal_eval(node.value)
+            return {(py, dj) for py, djs in matrix.items() for dj in djs}
+    return None
+
+
+def package_dirs(repo):
+    return [
+        d for d in (os.path.join(repo, "src"), os.path.join(repo, "python")) if os.path.isdir(d)
+    ]
+
+
+def has_dunder_version(repo):
+    pattern = re.compile(r"^__version__\s*=", re.MULTILINE)
+    for top in package_dirs(repo):
+        for root, _dirs, files in os.walk(top):
+            for name in files:
+                if name.endswith(".py") and pattern.search(read(os.path.join(root, name)) or ""):
+                    return os.path.relpath(os.path.join(root, name), repo)
+    return None
+
+
+def recipes(repo):
+    r = subprocess.run(["just", "--summary"], cwd=repo, capture_output=True, text=True, check=False)
+    return set(r.stdout.split()) if r.returncode == 0 else None
+
+
+def skips(pyproject):
+    if not pyproject or tomllib is None:
+        return {}
+    try:
+        data = tomllib.loads(pyproject)
+    except tomllib.TOMLDecodeError:
+        return {}
+    return data.get("tool", {}).get("django-lib-conventions", {}).get("skip", {})
+
+
+def git_root(path):
+    r = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        cwd=path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def audit(project):
+    """The drifts in one Python project and its repo, as (check, message) pairs, and the
+    checks it skips."""
+    project = os.path.realpath(project)
+    repo = os.path.realpath(git_root(project) or project)
+    problems = []
+    pyproject = read(os.path.join(project, "pyproject.toml"))
+    skipped = skips(pyproject)
+
+    def report(check, message):
+        if check not in skipped:
+            problems.append((check, message))
+
+    def file(rel):
+        """The project's copy, else the repo root's."""
+        text = read(os.path.join(project, rel))
+        return text if text is not None or project == repo else read(os.path.join(repo, rel))
+
+    def root_file(rel):
+        return read(os.path.join(repo, rel))
+
+    for rel in IDENTICAL:
+        text = root_file(rel) if rel in AT_ROOT else file(rel)
+        if text is None:
+            report(rel, f"{rel} is missing (copy templates/{rel})")
+        elif text != template(rel):
+            report(rel, f"{rel} differs from templates/{rel}")
+
+    license_text = file("LICENSE")
+    if license_text is None:
+        report("LICENSE", "LICENSE is missing (copy templates/LICENSE)")
+    elif not license_text.startswith(template("LICENSE")):
+        report("LICENSE", "LICENSE doesn't start with templates/LICENSE")
+
+    justfile = file("justfile") or ""
+    runs_suite = SUITE_IMPORT in justfile or file("ci/django_suite_allow.txt") is not None
+    if runs_suite:
+        rel = "ci/compare_django_suite.py"
+        if file(rel) != template(rel):
+            report(rel, f"{rel} is missing or differs from templates/{rel}")
+
+    have = recipes(project)
+    if have is None:
+        report("justfile", "`just --summary` failed")
+    else:
+        for name in RECIPES:
+            if name not in have:
+                report(name, f"justfile has no `{name}` recipe")
+
+    if file("uv.lock") is None:
+        report("uv.lock", "uv.lock is missing (`just sync` runs `uv sync`, which writes it)")
+
+    gitignore = file(".gitignore") or ""
+    for entry in (*GITIGNORE, ".cache/") if runs_suite else GITIGNORE:
+        if entry not in gitignore.splitlines():
+            report(".gitignore", f".gitignore doesn't list {entry}")
+
+    missing = hook_ids(template("pre-commit-config.yaml")) - hook_ids(
+        file(".pre-commit-config.yaml")
+    )
+    if missing:
+        report(".pre-commit-config.yaml", f"prek hooks missing: {', '.join(sorted(missing))}")
+
+    if pyproject is None:
+        report("pyproject.toml", "pyproject.toml is missing")
+    else:
+        want = toml_section(template("pyproject.toml"), "tool.ruff.lint")
+        if toml_section(pyproject, "tool.ruff.lint") != want:
+            report("ruff", "[tool.ruff.lint] differs from templates/pyproject.toml")
+        for line, check in (
+            ("line-length = 100", "ruff"),
+            ('license = { text = "MIT" }', "license"),
+            ('requires-python = ">=3.11"', "python"),
+            ("[dependency-groups]", "dev-group"),
+            ("[tool.ty.src]", "ty"),
+        ):
+            if line not in pyproject.splitlines():
+                report(check, f"pyproject.toml has no `{line}`")
+        for key in ("Homepage", "Source", "Issues"):
+            if not re.search(rf"^{key} = ", pyproject, re.MULTILINE):
+                report("urls", f"pyproject.toml's [project.urls] has no {key}")
+    if found := has_dunder_version(project):
+        report("version", f"{found} sets __version__: the version lives in pyproject.toml only")
+
+    want_pairs = workflow_pairs(template(".github/workflows/test.yml"))
+    test_yml = root_file(".github/workflows/test.yml")
+    if test_yml is None:
+        report("test.yml", ".github/workflows/test.yml is missing")
+    else:
+        for needle, what in (
+            ("push:", "push trigger"),
+            ("pull_request:", "pull_request trigger"),
+            ("\n  test:", "`test` job"),
+            ("\n  lint:", "`lint` job"),
+        ):
+            if needle not in test_yml:
+                report("test.yml", f"test.yml has no {what}")
+        if (pairs := standard(workflow_pairs(test_yml))) != want_pairs:
+            report("test.yml", f"test.yml's matrix differs: {describe(pairs, want_pairs)}")
+    release = root_file(".github/workflows/release.yml")
+    if release is None:
+        report("release.yml", ".github/workflows/release.yml is missing")
+    else:
+        for needle in ('tags: ["v*"]', "environment: pypi"):
+            if needle not in release:
+                report("release.yml", f"release.yml has no `{needle}`")
+
+    noxfile = file("noxfile.py")
+    if noxfile is None:
+        report("matrix", "noxfile.py is missing")
+    else:
+        pairs = nox_pairs(noxfile)
+        if pairs is None:
+            report("matrix", "noxfile.py has no _MATRIX")
+        elif (pairs := standard(pairs)) != want_pairs:
+            report("matrix", f"noxfile.py's _MATRIX differs: {describe(pairs, want_pairs)}")
+
+    return problems, skipped
+
+
+def standard(pairs):
+    """Free-threaded sessions (3.14t) are a library's own addition, on top of the standard pairs."""
+    return {(py, dj) for py, dj in pairs if not py.endswith("t")}
+
+
+def describe(got, want):
+    parts = []
+    if extra := sorted(got - want):
+        parts.append("extra " + ", ".join(f"{p}/{d}" for p, d in extra))
+    if missing := sorted(want - got):
+        parts.append("missing " + ", ".join(f"{p}/{d}" for p, d in missing))
+    return "; ".join(parts)
+
+
+def main(argv):
+    repos = argv or [os.path.join(os.path.dirname(HERE), name) for name in libraries()]
+    failed = False
+    for repo in repos:
+        path = os.path.abspath(repo)
+        name = (
+            os.path.relpath(path, os.path.dirname(git_root(path) or path))
+            if os.path.isdir(path)
+            else repo
+        )
+        if not os.path.isdir(path):
+            print(f"{name}: not checked out at {repo}")
+            failed = True
+            continue
+        problems, skipped = audit(path)
+        for check, reason in sorted(skipped.items()):
+            print(f"{name}: skips {check} ({reason})")
+        for _check, message in problems:
+            print(f"{name}: {message}")
+        if problems:
+            failed = True
+        else:
+            print(f"{name}: ok")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

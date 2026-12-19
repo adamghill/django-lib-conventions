@@ -1,0 +1,50 @@
+# AGENTS.md
+
+How a family of Django libraries is built, in one place: the conventions, the Claude Code
+hooks, the shared `just` recipes, and the files every library starts from. It isn't a package
+and isn't published to PyPI.
+
+## Who follows it
+
+Each library is checked out beside this repo, and its `AGENTS.md` names the layers it follows.
+
+- dj-mint, dj-spry, dj-encore: this repo, plus dj-overdrive's layer
+  (`../dj-overdrive/docs/conventions.md`: the identity contract, testing against stock, the
+  `ENABLED` kill switch). dj-overdrive isn't public yet.
+- dj-lsp: this repo only. Its Python project is in `python/`, so it's audited as
+  `dj-lsp/python`.
+
+Add a library here and to `LIBRARIES` in `audit.py` when it starts following these
+conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't
+name it in a committed file or a commit message. List it in `libraries.local.txt` instead
+(gitignored, one path per line from the parent folder), which `just audit` also reads.
+dj-overdrive is the one exception, because public libraries' docs already point to its layer.
+
+## What's here
+
+- `docs/conventions.md`: the rules. A rule goes here when it holds for every library. A rule
+  for some libraries goes in their layer (dj-overdrive's) or their own `AGENTS.md`.
+- `docs/new-library.md`: how a library goes from an idea to a release, with a gate at each
+  stage.
+- `.claude/hooks/guard.py`: the Claude Code hooks each library's `.claude/settings.json` runs.
+  Per-repo settings are in that repo's `.claude/guard.json`.
+- `django-suite.justfile`: the Django-suite recipes, imported with
+  `import? '../django-lib-conventions/django-suite.justfile'`.
+- `templates/`: the files a library starts from and keeps matching. `{{name}}`, `{{module}}`,
+  `{{module_flat}}` and `{{description}}` are placeholders.
+- `audit.py` (`just audit [project...]`): reports where a library has drifted from
+  `templates/`. It changes nothing. A project in a subfolder (`../dj-lsp/python`) is checked
+  with its repo's root files. A check a library skips on purpose is listed in its `pyproject.toml`
+  under `[tool.django-lib-conventions.skip]`, with the reason.
+
+## Changing a rule
+
+Change `docs/conventions.md`, the template that carries it, and every library in the same
+session, then run `just audit`: it should report nothing new. A template change that the audit
+doesn't check needs a test in `tests/test_audit.py`, or the next drift goes unseen.
+
+```bash
+just sync    # uv sync and prek's git hook
+just audit   # every library in both lists; `just audit ../dj-mint` for one
+just check   # lint, ty, and the tests for the hook and the audit
+```

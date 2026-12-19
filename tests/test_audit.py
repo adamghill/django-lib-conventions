@@ -1,0 +1,184 @@
+"""audit.py: the templates pass their own audit, and each kind of drift is reported."""
+
+import importlib.util
+import os
+import shutil
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("audit", os.path.join(ROOT, "audit.py"))
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+
+PLACEHOLDERS = {
+    "{{name}}": "dj-example",
+    "{{module}}": "dj_example",
+    "{{module_flat}}": "djexample",
+    "{{description}}": "An example library.",
+}
+
+
+@pytest.fixture
+def library(tmp_path):
+    """A library started from templates/ the way docs/conventions.md says."""
+    repo = tmp_path / "dj-example"
+    shutil.copytree(os.path.join(ROOT, "templates"), repo)
+    for path in repo.rglob("*"):
+        if path.is_file():
+            text = path.read_text()
+            for placeholder, value in PLACEHOLDERS.items():
+                text = text.replace(placeholder, value)
+            path.write_text(text)
+    for kept, name in audit.RENAMED.items():
+        (repo / kept).rename(repo / name)
+    (repo / "uv.lock").write_text("")
+    (repo / "src" / "dj_example").mkdir(parents=True)
+    (repo / "src" / "dj_example" / "__init__.py").write_text("")
+    return repo
+
+
+def messages(repo):
+    problems, _skipped = audit.audit(str(repo))
+    return [message for _check, message in problems]
+
+
+def test_a_library_started_from_the_templates_passes(library):
+    assert messages(library) == []
+
+
+def test_templates_leave_no_placeholder_unlisted():
+    for root, _dirs, files in os.walk(os.path.join(ROOT, "templates")):
+        for name in files:
+            with open(os.path.join(root, name), encoding="utf-8") as f:
+                text = f.read()
+            for found in set(audit.re.findall(r"\{\{[a-z_]+\}\}", text)):
+                assert found in PLACEHOLDERS, f"{name}: {found} isn't in docs/conventions.md's list"
+
+
+def test_identical_files_must_match(library):
+    (library / ".python-version").write_text("3.14\n")
+    assert messages(library) == [".python-version differs from templates/.python-version"]
+
+
+def test_a_ruff_rule_change_is_drift(library):
+    path = library / "pyproject.toml"
+    path.write_text(path.read_text().replace('    "S101",     # assert\n', ""))
+    assert messages(library) == ["[tool.ruff.lint] differs from templates/pyproject.toml"]
+
+
+def test_a_comment_line_in_the_ruff_block_is_not_drift(library):
+    path = library / "pyproject.toml"
+    path.write_text(path.read_text().replace("select = [", "# a note\nselect = ["))
+    assert messages(library) == []
+
+
+def test_a_missing_recipe_is_drift(library):
+    path = library / "justfile"
+    text = path.read_text()
+    start = text.index("# Build the sdist")
+    end = text.index("\n\n", start)
+    path.write_text(text[:start] + text[end + 2 :])
+    assert messages(library) == ["justfile has no `build` recipe"]
+
+
+def test_a_dunder_version_is_drift(library):
+    (library / "src" / "dj_example" / "__init__.py").write_text('__version__ = "1.0"\n')
+    assert messages(library) == [
+        "src/dj_example/__init__.py sets __version__: the version lives in pyproject.toml only"
+    ]
+
+
+def test_a_skip_with_its_reason_silences_a_check(library):
+    path = library / "pyproject.toml"
+    path.write_text(path.read_text() + '\n[tool.django-lib-conventions.skip]\nbuild = "no sdist"\n')
+    path = library / "justfile"
+    text = path.read_text()
+    start = text.index("# Build the sdist")
+    path.write_text(text[:start])
+    problems, skipped = audit.audit(str(library))
+    assert problems == []
+    assert skipped == {"build": "no sdist"}
+
+
+def test_a_license_may_add_another_projects_notice(library):
+    path = library / "LICENSE"
+    path.write_text(path.read_text() + "\n---\n\nsrc/x.py is derived from y, under MIT.\n")
+    assert messages(library) == []
+
+
+def test_matrix_pairs_from_include_and_exclude_forms_agree():
+    include = """
+        include:
+          - { python: "3.11", django: "django>=5.2,<6.0" }
+          - { python: "3.12", django: "django>=5.2,<6.0" }
+    """
+    exclude = """
+        python: ["3.11", "3.12"]
+        django: ["django>=5.2,<6.0", "django>=6.0,<6.1"]
+        exclude:
+          - { python: "3.11", django: "django>=6.0,<6.1" }
+          - { python: "3.12", django: "django>=6.0,<6.1" }
+    """
+    assert (
+        audit.workflow_pairs(include)
+        == audit.workflow_pairs(exclude)
+        == {
+            ("3.11", "django>=5.2,<6.0"),
+            ("3.12", "django>=5.2,<6.0"),
+        }
+    )
+
+
+def test_a_matrix_pair_missing_from_the_noxfile_is_drift(library):
+    path = library / "noxfile.py"
+    path.write_text(path.read_text().replace('"3.11": ["django>=5.2,<6.0"],', '"3.11": [],'))
+    assert messages(library) == ["noxfile.py's _MATRIX differs: missing 3.11/django>=5.2,<6.0"]
+
+
+def test_free_threaded_sessions_are_an_allowed_addition(library):
+    path = library / "noxfile.py"
+    path.write_text(
+        path.read_text().replace('"3.14": [', '"3.14t": ["django>=6.1,<7.0"],\n    "3.14": [')
+    )
+    assert messages(library) == []
+
+
+def subfolder_layout(library):
+    """The Python project in python/, the repo-level files at the git root, like dj-lsp."""
+    import subprocess
+
+    project = library / "python"
+    project.mkdir()
+    for name in ("pyproject.toml", "uv.lock", "noxfile.py", "src", "ci", "LICENSE"):
+        (library / name).rename(project / name)
+    subprocess.run(["git", "init", "-q", str(library)], check=True)
+    return project
+
+
+def test_a_project_in_a_subfolder_passes(library):
+    project = subfolder_layout(library)
+    assert messages(project) == []
+
+
+def test_root_only_files_are_not_read_from_the_project(library):
+    project = subfolder_layout(library)
+    (project / ".claude").mkdir()
+    (library / ".claude" / "settings.json").rename(project / ".claude" / "settings.json")
+    assert messages(project) == [
+        ".claude/settings.json is missing (copy templates/.claude/settings.json)"
+    ]
+
+
+def test_the_projects_own_copy_wins_over_the_roots(library):
+    project = subfolder_layout(library)
+    (project / ".python-version").write_text("3.13\n")
+    assert messages(project) == [".python-version differs from templates/.python-version"]
+
+
+def test_private_libraries_come_from_the_local_list(tmp_path, monkeypatch):
+    local = tmp_path / "libraries.local.txt"
+    monkeypatch.setattr(audit, "LOCAL_LIBRARIES", str(local))
+    assert audit.libraries() == list(audit.LIBRARIES)
+    local.write_text("# not public yet\n\ndj-secret\n")
+    assert audit.libraries() == [*audit.LIBRARIES, "dj-secret"]
