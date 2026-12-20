@@ -256,9 +256,20 @@ def audit(project):
     if test_yml is None:
         report("test.yml", ".github/workflows/test.yml is missing")
     else:
+        # A private repo runs CI only by hand: no push or PR triggers to check.
+        manual = "workflow_dispatch:" in test_yml and "push:" not in test_yml
+        triggers = (
+            ()
+            if manual
+            else (
+                ("push:", "push trigger"),
+                ("pull_request:", "pull_request trigger"),
+                ("paths-ignore:", "`paths-ignore` for docs-only changes"),
+                ("cancel-in-progress:", "`concurrency` that cancels a PR's older run"),
+            )
+        )
         for needle, what in (
-            ("push:", "push trigger"),
-            ("pull_request:", "pull_request trigger"),
+            *triggers,
             ("\n  test:", "`test` job"),
             ("\n  lint:", "`lint` job"),
         ):

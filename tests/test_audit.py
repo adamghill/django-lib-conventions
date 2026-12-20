@@ -136,6 +136,28 @@ def test_a_matrix_pair_missing_from_the_noxfile_is_drift(library):
     assert messages(library) == ["noxfile.py's _MATRIX differs: missing 3.11/django>=5.2,<6.0"]
 
 
+@pytest.mark.parametrize(
+    ("removed", "message"),
+    [
+        ("paths-ignore:", "test.yml has no `paths-ignore` for docs-only changes"),
+        ("cancel-in-progress:", "test.yml has no `concurrency` that cancels a PR's older run"),
+    ],
+)
+def test_ci_that_spends_minutes_on_docs_or_stale_runs_is_drift(library, removed, message):
+    path = library / ".github" / "workflows" / "test.yml"
+    path.write_text(path.read_text().replace(removed, "# " + removed.rstrip(":") + " removed"))
+    assert messages(library) == [message]
+
+
+def test_a_private_repos_manual_only_ci_passes(library):
+    path = library / ".github" / "workflows" / "test.yml"
+    text = path.read_text()
+    path.write_text(
+        text[: text.index("on:")] + "on:\n  workflow_dispatch:\n\n" + text[text.index("jobs:") :]
+    )
+    assert messages(library) == []
+
+
 def test_free_threaded_sessions_are_an_allowed_addition(library):
     path = library / "noxfile.py"
     path.write_text(

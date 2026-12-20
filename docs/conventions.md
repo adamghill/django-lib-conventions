@@ -25,7 +25,8 @@ A rule that starts with "if the library ..." applies only to libraries that do t
   Keep `django_series` in step with the supported versions.
 - **Run it locally.** A public repo's Actions minutes are free; a private repo's come from the
   monthly quota. So a workflow that runs the whole suite runs only when started by hand
-  (dj-mint's `django-suite.yml`).
+  (dj-mint's `django-suite.yml`). For the same reason a private repo runs all of its CI only when
+  started by hand ("test.yml" below).
 
 ## Django versions
 
@@ -115,7 +116,12 @@ references for anything the templates don't cover.
   `.github/workflows/test.yml`.
 - **`test.yml`:** runs on pushes to `main` and on PRs that aren't drafts; jobs `test` (the
   matrix), `lint` (`ruff check` and `ruff format --check`), and any repo-specific ones (dj-mint:
-  Postgres, benchmarks; dj-spry: macOS and a build-and-install check).
+  Postgres, benchmarks; dj-spry: macOS and a build-and-install check). A change to docs only
+  (`**.md`, `docs/**`, `LICENSE`) runs nothing (`paths-ignore`), and a new push to a PR cancels
+  the PR's older run (`concurrency`).
+- **A private repo's CI runs only when started by hand.** Its minutes come from the monthly
+  quota, so `test.yml`'s only trigger is `workflow_dispatch:`, and `just check` and `just matrix`
+  are the gate before a PR merges. When the repo goes public, switch to the template's triggers.
 - **`release.yml`:** pushing a `vX.Y.Z` tag that matches `project.version` builds and publishes
   to PyPI with trusted publishing (GitHub environment `pypi`), then creates a GitHub release.
   A library with a Rust extension builds its wheels per platform first.
