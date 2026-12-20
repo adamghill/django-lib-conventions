@@ -30,9 +30,20 @@ Before you write the library, measure stock Django.
   [ADR 0007](https://github.com/adamghill/dj-mint/blob/main/docs/adr/0007-code-must-not-be-able-to-tell.md);
   dj-spry: "behave like stock runserver, only faster"). A library with its own API is judged
   against the libraries it competes with instead.
+- **Decide whether it needs its own library.** Ask in this order:
+  1. *What knowledge does it need?* Put it where that knowledge already lives: dj-mint knows
+     queries and rows, dj-encore knows JSON bytes.
+  2. *Would someone want it without the rest?* If so, that's a case for its own library.
+     dj-encore is useful with no ORM at all, so it isn't part of dj-mint.
+  3. *Does it make a different promise?* A drop-in, a new API that people write code against,
+     and an opt-in that can change behaviour (a cache that can serve stale data) belong in
+     separate libraries.
+  4. *Does it only join two libraries?* Then it's an optional integration in the one that calls
+     the other, not a third package.
 
 **Gate:** a written record (a first ADR, or a `docs/plan.md`) with the measured cost, the
-estimated win, and why nothing that exists already does this.
+estimated win, why nothing that exists already does this, and why it isn't part of an existing
+library.
 
 ## 2. Prototype: the narrowest slice
 
