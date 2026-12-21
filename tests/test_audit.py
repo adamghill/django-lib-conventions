@@ -21,7 +21,9 @@ PLACEHOLDERS = {
 
 @pytest.fixture
 def library(tmp_path):
-    """A library started from templates/ the way docs/conventions.md says."""
+    """A library started from templates/ the way docs/conventions.md says, beside this repo
+    so its justfile's imports resolve."""
+    (tmp_path / "django-lib-conventions").symlink_to(ROOT)
     repo = tmp_path / "dj-example"
     shutil.copytree(os.path.join(ROOT, "templates"), repo)
     for path in repo.rglob("*"):
@@ -95,7 +97,8 @@ def test_a_skip_with_its_reason_silences_a_check(library):
     path = library / "justfile"
     text = path.read_text()
     start = text.index("# Build the sdist")
-    path.write_text(text[:start])
+    end = text.index("\n\n", start)
+    path.write_text(text[:start] + text[end + 2 :])
     problems, skipped = audit.audit(str(library))
     assert problems == []
     assert skipped == {"build": "no sdist"}
@@ -204,3 +207,43 @@ def test_private_libraries_come_from_the_local_list(tmp_path, monkeypatch):
     assert audit.libraries() == list(audit.LIBRARIES)
     local.write_text("# not public yet\n\ndj-secret\n")
     assert audit.libraries() == [*audit.LIBRARIES, "dj-secret"]
+
+
+def test_a_release_recipe_comes_from_the_shared_import(library):
+    path = library / "justfile"
+    path.write_text(
+        path.read_text().replace("import? '../django-lib-conventions/release.justfile'\n", "")
+    )
+    assert messages(library) == ["justfile has no `release` recipe"]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (None, "CHANGELOG.md is missing (copy templates/CHANGELOG.md)"),
+        (
+            "# Changelog\n\n## 0.1.0\n\n- First release.\n",
+            "CHANGELOG.md's first section isn't `## Unreleased`",
+        ),
+    ],
+)
+def test_a_changelog_starts_with_unreleased(library, text, message):
+    path = library / "CHANGELOG.md"
+    if text is None:
+        path.unlink()
+    else:
+        path.write_text(text)
+    assert messages(library) == [message]
+
+
+def test_release_notes_generated_by_github_are_drift(library):
+    path = library / ".github" / "workflows" / "release.yml"
+    text = path.read_text()
+    start = text.index("      - name: Take the release notes")
+    end = text.index("      - run: uv build")
+    text = text[:start] + text[end:]
+    path.write_text(text.replace('--notes-file "$RUNNER_TEMP/notes.md"', "--generate-notes"))
+    assert messages(library) == [
+        "release.yml has no `--notes-file`",
+        "release.yml generates its notes: take them from CHANGELOG.md",
+    ]

@@ -122,13 +122,29 @@ references for anything the templates don't cover.
 - **A private repo's CI runs only when started by hand.** Its minutes come from the monthly
   quota, so `test.yml`'s only trigger is `workflow_dispatch:`, and `just check` and `just matrix`
   are the gate before a PR merges. When the repo goes public, switch to the template's triggers.
+- **`CHANGELOG.md` is written by hand, for users,** at the repo root. It starts with
+  `## Unreleased`; a change users can see adds its bullet there in the same commit or PR
+  (internal changes, such as refactors, CI and docs for contributors, don't). Bullets start with
+  a verb (Add, Fix, Remove); a breaking change comes first, marked **Breaking:**. A release
+  section is a bare `## X.Y.Z`: GitHub dates the release. `[project.urls]` links it as
+  `Changelog`.
+- **Release with `just release X.Y.Z`** (`release.justfile`, imported like the Django-suite
+  one). From a clean `main` that matches `origin`, with notes under `## Unreleased`, it runs
+  `just check` (and `just test-django-suite-all` if the library has it), sets the version with
+  `uv version`, moves the notes under `## X.Y.Z`, commits "Release vX.Y.Z" and tags it. Pushing
+  is a person's step, because a version on PyPI can't be taken back:
+  `git push origin main vX.Y.Z`. Before 1.0, a breaking change bumps the minor version. If
+  `release.yml` fails before the PyPI upload, fix it, delete the tag locally and on GitHub, and
+  tag again; after the upload, that version is spent: release the next patch.
 - **`release.yml`:** pushing a `vX.Y.Z` tag that matches `project.version` builds and publishes
-  to PyPI with trusted publishing (GitHub environment `pypi`), then creates a GitHub release.
+  to PyPI with trusted publishing (GitHub environment `pypi`), then creates a GitHub release
+  whose notes are CHANGELOG.md's `## X.Y.Z` section (`--notes-file`, never `--generate-notes`:
+  PR titles are written for contributors). It checks that section has notes before publishing.
   A library with a Rust extension builds its wheels per platform first.
 - **`justfile` recipes with the same names and meanings:** `sync` (set up `.venv`, building any
   extension), `test`, `matrix` (the CI matrix via nox), `bench`, `lint` (check only), `fmt`
   (format and fix), `type` (ty on the package code), `check` (lint, type, test), `build` (the
-  sdist and wheel into `dist/`). A library adds its own recipes next to them. `sync` also
+  sdist and wheel into `dist/`), `release` (from `release.justfile`). A library adds its own recipes next to them. `sync` also
   installs prek's git hook. dj-mint's `build` differs: it builds the Rust extension into the
   venv (`maturin develop --release`); its wheels come from `release.yml`.
 

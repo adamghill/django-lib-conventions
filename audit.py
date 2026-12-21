@@ -7,7 +7,7 @@
 
 The path names the Python project (where pyproject.toml is); the repo is its git root. Each
 file is looked for in the project first, then at the repo root, except the files that must be at
-the root (.claude/settings.json, CLAUDE.md, .github/).
+the root (.claude/settings.json, CLAUDE.md, CHANGELOG.md, .github/).
 
 Changes nothing: a person or agent decides whether the repo or the template is wrong.
 Standard library only.
@@ -49,7 +49,7 @@ AT_ROOT = (".claude/settings.json", "CLAUDE.md")
 # Kept under another name in templates/: prek would run a .pre-commit-config.yaml there as a
 # nested project. A new library copies it to the name on the right.
 RENAMED = {"pre-commit-config.yaml": ".pre-commit-config.yaml"}
-RECIPES = ("sync", "test", "matrix", "bench", "lint", "fmt", "type", "check", "build")
+RECIPES = ("sync", "test", "matrix", "bench", "lint", "fmt", "type", "check", "build", "release")
 GITIGNORE = (".venv/", "__pycache__/", "dist/")
 SUITE_IMPORT = "../django-lib-conventions/django-suite.justfile"
 
@@ -245,7 +245,7 @@ def audit(project):
         ):
             if line not in pyproject.splitlines():
                 report(check, f"pyproject.toml has no `{line}`")
-        for key in ("Homepage", "Source", "Issues"):
+        for key in ("Homepage", "Source", "Issues", "Changelog"):
             if not re.search(rf"^{key} = ", pyproject, re.MULTILINE):
                 report("urls", f"pyproject.toml's [project.urls] has no {key}")
     if found := has_dunder_version(project):
@@ -277,13 +277,23 @@ def audit(project):
                 report("test.yml", f"test.yml has no {what}")
         if (pairs := standard(workflow_pairs(test_yml))) != want_pairs:
             report("test.yml", f"test.yml's matrix differs: {describe(pairs, want_pairs)}")
+    changelog = root_file("CHANGELOG.md")
+    if changelog is None:
+        report("CHANGELOG.md", "CHANGELOG.md is missing (copy templates/CHANGELOG.md)")
+    elif next((line for line in changelog.splitlines() if line.startswith("## ")), None) != (
+        "## Unreleased"
+    ):
+        report("CHANGELOG.md", "CHANGELOG.md's first section isn't `## Unreleased`")
+
     release = root_file(".github/workflows/release.yml")
     if release is None:
         report("release.yml", ".github/workflows/release.yml is missing")
     else:
-        for needle in ('tags: ["v*"]', "environment: pypi"):
+        for needle in ('tags: ["v*"]', "environment: pypi", "--notes-file"):
             if needle not in release:
                 report("release.yml", f"release.yml has no `{needle}`")
+        if "--generate-notes" in release:
+            report("release.yml", "release.yml generates its notes: take them from CHANGELOG.md")
 
     noxfile = file("noxfile.py")
     if noxfile is None:

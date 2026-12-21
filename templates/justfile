@@ -1,4 +1,5 @@
 import? '../django-lib-conventions/django-suite.justfile'
+import? '../django-lib-conventions/release.justfile'
 
 src := "src/{{module}}"
 
@@ -55,7 +56,7 @@ build:
 
 # Django's own test suite, if the library patches Django: test-django-suite,
 # test-django-suite-all (django-lib-conventions' django-suite.justfile). Otherwise drop
-# the import above and these three lines.
+# its import at the top and these three lines.
 suite_settings := "{{module_flat}}_sqlite"
 suite_runtests_args := ""
 suite_packages := ""

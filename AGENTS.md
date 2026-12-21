@@ -30,6 +30,8 @@ dj-bebop is the one exception, because public libraries' docs already point to i
   Per-repo settings are in that repo's `.claude/guard.json`.
 - `django-suite.justfile`: the Django-suite recipes, imported with
   `import? '../django-lib-conventions/django-suite.justfile'`.
+- `release.justfile`: the `release` recipe, imported the same way. A library that keeps a
+  version outside `pyproject.toml` defines `_release-version VERSION` (dj-lsp).
 - `templates/`: the files a library starts from and keeps matching. `{{name}}`, `{{module}}`,
   `{{module_flat}}` and `{{description}}` are placeholders.
 - `audit.py` (`just audit [project...]`): reports where a library has drifted from
