@@ -1,7 +1,7 @@
 # Django library conventions
 
 These rules hold for every Django library listed in this repo's `AGENTS.md`. A library's
-`AGENTS.md` names the layers it follows (this one, and dj-overdrive's for its drop-in libraries)
+`AGENTS.md` names the layers it follows (this one, and dj-bebop's for its drop-in libraries)
 and adds its own rules. A layer or a library may be stricter than this document. It does not
 relax it.
 

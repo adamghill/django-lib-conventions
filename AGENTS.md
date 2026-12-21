@@ -8,9 +8,9 @@ and isn't published to PyPI.
 
 Each library is checked out beside this repo, and its `AGENTS.md` names the layers it follows.
 
-- dj-mint, dj-spry, dj-encore: this repo, plus dj-overdrive's layer
-  (`../dj-overdrive/docs/conventions.md`: the identity contract, testing against stock, the
-  `ENABLED` kill switch). dj-overdrive isn't public yet.
+- dj-mint, dj-spry, dj-encore: this repo, plus dj-bebop's layer
+  (`../dj-bebop/docs/conventions.md`: the identity contract, testing against stock, the
+  `ENABLED` kill switch). dj-bebop isn't public yet.
 - dj-lsp: this repo only. Its Python project is in `python/`, so it's audited as
   `dj-lsp/python`.
 
@@ -18,12 +18,12 @@ Add a library here and to `LIBRARIES` in `audit.py` when it starts following the
 conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't
 name it in a committed file or a commit message. List it in `libraries.local.txt` instead
 (gitignored, one path per line from the parent folder), which `just audit` also reads.
-dj-overdrive is the one exception, because public libraries' docs already point to its layer.
+dj-bebop is the one exception, because public libraries' docs already point to its layer.
 
 ## What's here
 
 - `docs/conventions.md`: the rules. A rule goes here when it holds for every library. A rule
-  for some libraries goes in their layer (dj-overdrive's) or their own `AGENTS.md`.
+  for some libraries goes in their layer (dj-bebop's) or their own `AGENTS.md`.
 - `docs/new-library.md`: how a library goes from an idea to a release, with a gate at each
   stage.
 - `.claude/hooks/guard.py`: the Claude Code hooks each library's `.claude/settings.json` runs.
