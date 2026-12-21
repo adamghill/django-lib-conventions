@@ -32,6 +32,7 @@ classifiers = [
 Homepage = "https://github.com/adamghill/{{name}}"
 Source = "https://github.com/adamghill/{{name}}"
 Issues = "https://github.com/adamghill/{{name}}/issues"
+Changelog = "https://github.com/adamghill/{{name}}/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
