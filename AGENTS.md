@@ -13,6 +13,7 @@ Each library is checked out beside this repo, and its `AGENTS.md` names the laye
   `ENABLED` kill switch). dj-bebop isn't public yet.
 - dj-lsp: this repo only. Its Python project is in `python/`, so it's audited as
   `dj-lsp/python`.
+- dj-angles: this repo only.
 
 Add a library here and to `LIBRARIES` in `audit.py` when it starts following these
 conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't
