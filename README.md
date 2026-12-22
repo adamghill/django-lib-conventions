@@ -12,6 +12,7 @@ Note: this was made with the help of AI/LLMs, and much of it is written for codi
 - [dj-spry](https://github.com/adamghill/dj-spry): faster `runserver` reloads
 - [dj-encore](https://github.com/adamghill/dj-encore): faster Django JSON encoding
 - [dj-lsp](https://github.com/adamghill/dj-lsp): a language server for Django
+- [dj-angles](https://github.com/adamghill/dj-angles): HTML-like tags for Django templates
 
 ## What's here
 

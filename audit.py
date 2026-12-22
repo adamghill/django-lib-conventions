@@ -39,6 +39,7 @@ LIBRARIES = (
     "dj-spry",
     "dj-encore",
     "dj-lsp/python",
+    "dj-angles",
 )
 LOCAL_LIBRARIES = os.path.join(HERE, "libraries.local.txt")
 
