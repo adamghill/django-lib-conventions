@@ -247,3 +247,9 @@ def test_release_notes_generated_by_github_are_drift(library):
         "release.yml has no `--notes-file`",
         "release.yml generates its notes: take them from CHANGELOG.md",
     ]
+
+
+def test_a_v_prefix_on_release_tags_is_drift(library):
+    path = library / ".github" / "workflows" / "release.yml"
+    path.write_text(path.read_text().replace('tags: ["[0-9]+.[0-9]+.[0-9]+"]', 'tags: ["v*"]'))
+    assert messages(library) == ['release.yml has no `tags: ["[0-9]+.[0-9]+.[0-9]+"]`']

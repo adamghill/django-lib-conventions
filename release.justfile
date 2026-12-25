@@ -5,7 +5,7 @@
 #
 # `just release 0.4.0` checks, bumps the version, moves CHANGELOG.md's `## Unreleased` notes
 # under `## 0.4.0`, commits and tags. It doesn't push: a version on PyPI can't be taken back, so
-# that step stays yours (`git push origin main v0.4.0`), and release.yml does the rest.
+# that step stays yours (`git push origin main 0.4.0`), and release.yml does the rest.
 #
 # The Python project is the justfile's folder, or python/ if that has no pyproject.toml
 # (dj-lsp). A library that keeps a version anywhere else defines `_release-version VERSION`
@@ -26,7 +26,7 @@ release VERSION:
     [ -z "$(git status --porcelain)" ] || fail "the working tree has changes"
     git fetch --quiet origin main
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main and origin/main differ"
-    if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then fail "v$VERSION is tagged already"; fi
+    if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then fail "$VERSION is tagged already"; fi
     [ "$(grep -m1 '^## ' CHANGELOG.md)" = "## Unreleased" ] || fail "CHANGELOG.md's first section isn't ## Unreleased"
     awk '$0=="## Unreleased"{f=1;next} /^## /{f=0} f' CHANGELOG.md | grep -q '[^[:space:]]' \
       || fail "CHANGELOG.md has nothing under ## Unreleased"
@@ -40,8 +40,8 @@ release VERSION:
       CHANGELOG.md > CHANGELOG.md.new
     mv CHANGELOG.md.new CHANGELOG.md
     git add -u
-    git commit --quiet -m "Release v$VERSION"
-    git tag -a "v$VERSION" -m "v$VERSION"
+    git commit --quiet -m "Release $VERSION"
+    git tag -a "$VERSION" -m "$VERSION"
     echo
-    echo "Tagged v$VERSION. Read the commit (git show), then publish:"
-    echo "    git push origin main v$VERSION"
+    echo "Tagged $VERSION. Read the commit (git show), then publish:"
+    echo "    git push origin main $VERSION"

@@ -131,12 +131,15 @@ references for anything the templates don't cover.
 - **Release with `just release X.Y.Z`** (`release.justfile`, imported like the Django-suite
   one). From a clean `main` that matches `origin`, with notes under `## Unreleased`, it runs
   `just check` (and `just test-django-suite-all` if the library has it), sets the version with
-  `uv version`, moves the notes under `## X.Y.Z`, commits "Release vX.Y.Z" and tags it. Pushing
+  `uv version`, moves the notes under `## X.Y.Z`, commits "Release X.Y.Z" and tags it. Pushing
   is a person's step, because a version on PyPI can't be taken back:
-  `git push origin main vX.Y.Z`. Before 1.0, a breaking change bumps the minor version. If
+  `git push origin main X.Y.Z`. Before 1.0, a breaking change bumps the minor version. If
   `release.yml` fails before the PyPI upload, fix it, delete the tag locally and on GitHub, and
   tag again; after the upload, that version is spent: release the next patch.
-- **`release.yml`:** pushing a `vX.Y.Z` tag that matches `project.version` builds and publishes
+- **Versions have no `v` prefix,** in tags, GitHub releases and commit messages: `0.4.0`, not
+  `v0.4.0`. It's the same string as in `pyproject.toml`, `CHANGELOG.md` and PyPI. A tag pushed
+  before this rule keeps its name (dj-spry's `v0.1.0`).
+- **`release.yml`:** pushing an `X.Y.Z` tag that matches `project.version` builds and publishes
   to PyPI with trusted publishing (GitHub environment `pypi`), then creates a GitHub release
   whose notes are CHANGELOG.md's `## X.Y.Z` section (`--notes-file`, never `--generate-notes`:
   PR titles are written for contributors). It checks that section has notes before publishing.
