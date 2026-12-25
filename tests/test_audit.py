@@ -253,3 +253,25 @@ def test_a_v_prefix_on_release_tags_is_drift(library):
     path = library / ".github" / "workflows" / "release.yml"
     path.write_text(path.read_text().replace('tags: ["[0-9]+.[0-9]+.[0-9]+"]', 'tags: ["v*"]'))
     assert messages(library) == ['release.yml has no `tags: ["[0-9]+.[0-9]+.[0-9]+"]`']
+
+
+def test_an_old_action_version_is_drift_in_any_workflow(library):
+    path = library / ".github" / "workflows" / "docs.yml"
+    path.write_text(
+        "steps:\n"
+        "  - uses: actions/checkout@v4\n"
+        "  - name: Set up Python\n"
+        "    uses: actions/setup-python@v5\n"
+        "  - uses: astral-sh/setup-uv@v7\n"
+        "  - uses: pypa/gh-action-pypi-publish@release/v1\n"
+    )
+    assert messages(library) == [
+        "docs.yml uses actions/checkout@v4, not v7",
+        "docs.yml uses actions/setup-python@v5, not v7",
+    ]
+
+
+def test_this_repos_own_workflow_uses_the_same_actions():
+    with open(os.path.join(ROOT, ".github", "workflows", "test.yml"), encoding="utf-8") as f:
+        used = dict(audit.re.findall(r"uses: ([^\s@]+)@(\S+)", f.read()))
+    assert used == {action: audit.ACTIONS[action] for action in used}

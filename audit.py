@@ -53,6 +53,16 @@ AT_ROOT = (".claude/settings.json", "CLAUDE.md")
 # nested project. A new library copies it to the name on the right.
 RENAMED = {"pre-commit-config.yaml": ".pre-commit-config.yaml"}
 RECIPES = ("sync", "test", "matrix", "bench", "lint", "fmt", "type", "check", "build", "release")
+# The major version of each GitHub action, in every workflow. setup-uv stays at v7: later releases
+# have no major tag to follow.
+ACTIONS = {
+    "actions/checkout": "v7",
+    "actions/download-artifact": "v8",
+    "actions/setup-node": "v7",
+    "actions/setup-python": "v7",
+    "actions/upload-artifact": "v7",
+    "astral-sh/setup-uv": "v7",
+}
 GITIGNORE = (".venv/", "__pycache__/", "dist/")
 SUITE_IMPORT = "../django-lib-conventions/django-suite.justfile"
 
@@ -297,6 +307,17 @@ def audit(project):
                 report("release.yml", f"release.yml has no `{needle}`")
         if "--generate-notes" in release:
             report("release.yml", "release.yml generates its notes: take them from CHANGELOG.md")
+
+    workflows = os.path.join(repo, ".github", "workflows")
+    for name in sorted(os.listdir(workflows)) if os.path.isdir(workflows) else ():
+        used = re.findall(
+            r"^[\s-]*uses:\s*([^\s@]+)@(\S+)",
+            read(os.path.join(workflows, name)) or "",
+            re.MULTILINE,
+        )
+        for action, version in sorted(set(used)):
+            if version != ACTIONS.get(action, version):
+                report("actions", f"{name} uses {action}@{version}, not {ACTIONS[action]}")
 
     noxfile = file("noxfile.py")
     if noxfile is None:

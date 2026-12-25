@@ -144,6 +144,10 @@ references for anything the templates don't cover.
   whose notes are CHANGELOG.md's `## X.Y.Z` section (`--notes-file`, never `--generate-notes`:
   PR titles are written for contributors). It checks that section has notes before publishing.
   A library with a Rust extension builds its wheels per platform first.
+- **GitHub actions use the versions in `audit.py`'s `ACTIONS`,** in every workflow. To move to a
+  new major version, read its release notes, then change `ACTIONS`, the templates and every
+  library together. `setup-uv` needs `activate-environment: true` where a job runs
+  `uv pip install` or `python` without making its own venv.
 - **`justfile` recipes with the same names and meanings:** `sync` (set up `.venv`, building any
   extension), `test`, `matrix` (the CI matrix via nox), `bench`, `lint` (check only), `fmt`
   (format and fix), `type` (ty on the package code), `check` (lint, type, test), `build` (the
