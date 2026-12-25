@@ -8,12 +8,14 @@ and isn't published to PyPI.
 
 Each library is checked out beside this repo, and its `AGENTS.md` names the layers it follows.
 
-- dj-mint, dj-spry, dj-encore: this repo, plus dj-bebop's layer
+- dj-mint, dj-spry, dj-encore, dj-fresco: this repo, plus dj-bebop's layer
   (`../dj-bebop/docs/conventions.md`: the identity contract, testing against stock, the
   `ENABLED` kill switch). dj-bebop isn't public yet.
 - dj-lsp: this repo only. Its Python project is in `python/`, so it's audited as
   `dj-lsp/python`.
 - dj-angles: this repo only.
+- dj-cinch: this repo only. It has adopted the supported versions, decision records and
+  versions without a `v` so far, so `just audit` still reports the rest.
 
 Add a library here and to `LIBRARIES` in `audit.py` when it starts following these
 conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't

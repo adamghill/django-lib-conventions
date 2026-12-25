@@ -13,6 +13,8 @@ Note: this was made with the help of AI/LLMs, and much of it is written for codi
 - [dj-encore](https://github.com/adamghill/dj-encore): faster Django JSON encoding
 - [dj-lsp](https://github.com/adamghill/dj-lsp): a language server for Django
 - [dj-angles](https://github.com/adamghill/dj-angles): HTML-like tags for Django templates
+- [dj-fresco](https://github.com/adamghill/dj-fresco): faster rendering of Django's form widgets, dates and numbers
+- [dj-cinch](https://github.com/adamghill/dj-cinch): combines and minifies a template's JavaScript and CSS into cached files
 
 ## What's here
 
