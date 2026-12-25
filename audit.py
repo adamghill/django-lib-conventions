@@ -290,7 +290,7 @@ def audit(project):
     if release is None:
         report("release.yml", ".github/workflows/release.yml is missing")
     else:
-        for needle in ('tags: ["v*"]', "environment: pypi", "--notes-file"):
+        for needle in ('tags: ["[0-9]+.[0-9]+.[0-9]+"]', "environment: pypi", "--notes-file"):
             if needle not in release:
                 report("release.yml", f"release.yml has no `{needle}`")
         if "--generate-notes" in release:

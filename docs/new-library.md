@@ -122,7 +122,7 @@ Do this once the library has earned its place, usually after the first working v
   so a library that depends on another one of these libraries can't pass CI until that one is on
   PyPI.
 - **Release** with `just release X.Y.Z`, once `CHANGELOG.md`'s `## Unreleased` says what the
-  first version does, then `git push origin main vX.Y.Z`
+  first version does, then `git push origin main X.Y.Z`
   ([`conventions.md`](conventions.md#packaging-and-release)). Add a PyPI badge to the README.
 
 **Gate:** the release workflow publishes, and a fresh `pip install` plus adding the app to
