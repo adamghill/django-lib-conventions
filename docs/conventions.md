@@ -113,7 +113,9 @@ references for anything the templates don't cover.
   `Framework :: Django` and exactly the Django and Python versions in the supported matrix
   (`just audit` compares them with the template's `test.yml`). Pure-Python libraries build with
   hatchling; a library with a Rust extension builds with maturin (dj-mint, dj-encore).
-- **Supported matrix: Python 3.11–3.14 × Django 5.2/6.0/6.1, only the pairs Django supports.**
+- **Supported matrix: Python 3.11–3.15 × Django 5.2/6.0/6.1, every pair Django supports and no
+  other.** Django's [install FAQ](https://docs.djangoproject.com/en/dev/faq/install/) lists them,
+  with the patch release that added a newer Python (3.14 in 5.2.8, 3.15 in 6.1.3).
   One list in `noxfile.py` (`just matrix` runs it locally) and the same pairs in
   `.github/workflows/test.yml`.
 - **`test.yml`:** runs on pushes to `main` and on PRs that aren't drafts (an `if:` on every job); jobs `test` (the
