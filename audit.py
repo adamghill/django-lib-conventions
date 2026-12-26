@@ -43,6 +43,7 @@ LIBRARIES = (
     "dj-fresco",
     "dj-cinch",
     "dj-raincheck",
+    "dj-typed-models",
 )
 LOCAL_LIBRARIES = os.path.join(HERE, "libraries.local.txt")
 

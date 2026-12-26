@@ -16,6 +16,7 @@ Note: this was made with the help of AI/LLMs, and much of it is written for codi
 - [dj-fresco](https://github.com/adamghill/dj-fresco): faster rendering of Django's form widgets, dates and numbers
 - [dj-cinch](https://github.com/adamghill/dj-cinch): combines and minifies a template's JavaScript and CSS into cached files
 - [dj-raincheck](https://github.com/adamghill/dj-raincheck): runs functions in the background after the response, without a separate worker
+- [dj-typed-models](https://github.com/adamghill/dj-typed-models): defines Django models with Python type annotations
 
 ## What's here
 
