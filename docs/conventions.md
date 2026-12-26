@@ -116,7 +116,7 @@ references for anything the templates don't cover.
 - **Supported matrix: Python 3.11–3.14 × Django 5.2/6.0/6.1, only the pairs Django supports.**
   One list in `noxfile.py` (`just matrix` runs it locally) and the same pairs in
   `.github/workflows/test.yml`.
-- **`test.yml`:** runs on pushes to `main` and on PRs that aren't drafts; jobs `test` (the
+- **`test.yml`:** runs on pushes to `main` and on PRs that aren't drafts (an `if:` on every job); jobs `test` (the
   matrix), `lint` (`ruff check` and `ruff format --check`), and any repo-specific ones (dj-mint:
   Postgres, benchmarks; dj-spry: macOS and a build-and-install check). A change to docs only
   (`**.md`, `docs/**`, `LICENSE`) runs nothing (`paths-ignore`), and a new push to a PR cancels

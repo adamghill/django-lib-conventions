@@ -128,6 +128,17 @@ def workflow_pairs(text):
     return set(itertools.product(pythons, djangos)) - exclude
 
 
+def jobs_run_on_drafts(text):
+    """The jobs in a workflow with no `if:` that checks for a draft PR."""
+    _, _, jobs = text.partition("\njobs:\n")
+    found = re.split(r"^  ([\w-]+):.*\n", jobs, flags=re.MULTILINE)[1:]
+    return [
+        name
+        for name, body in zip(found[::2], found[1::2], strict=True)
+        if not re.search(r"^    if:.*pull_request\.draft", body, re.MULTILINE)
+    ]
+
+
 def version_classifiers(pairs):
     """The Django and Python classifiers for a matrix. A Django series is its lower bound:
     `django>=6.1,<7.0` is 6.1."""
@@ -330,6 +341,8 @@ def audit(project):
         ):
             if needle not in test_yml:
                 report("test.yml", f"test.yml has no {what}")
+        if not manual and (jobs := jobs_run_on_drafts(test_yml)):
+            report("test.yml", f"test.yml runs on draft PRs: {', '.join(jobs)}")
         if (pairs := standard(workflow_pairs(test_yml))) != want_pairs:
             report("test.yml", f"test.yml's matrix differs: {describe(pairs, want_pairs)}")
     changelog = root_file("CHANGELOG.md")
