@@ -44,10 +44,11 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E402", "S", "T20", "BLE001", "PLW", "PERF", "RUF001"]
 ".claude/hooks/**" = ["S", "T20"]
+".claude/skills/**" = ["S", "T20"]
 "audit.py" = ["S", "T20"]
 
 [tool.ty.src]
-include = ["audit.py", ".claude/hooks"]
+include = ["audit.py", ".claude/hooks", ".claude/skills"]
 
 [tool.ty.environment]
 python = ".venv"

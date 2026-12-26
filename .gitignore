@@ -6,3 +6,6 @@ __pycache__/
 
 # Libraries that aren't public yet (audit.py)
 libraries.local.txt
+
+# More repos for the triage skill
+triage.local.txt
