@@ -127,6 +127,42 @@ def workflow_pairs(text):
     return set(itertools.product(pythons, djangos)) - exclude
 
 
+def version_classifiers(pairs):
+    """The Django and Python classifiers for a matrix. A Django series is its lower bound:
+    `django>=6.1,<7.0` is 6.1."""
+    djangos = {v for _python, django in pairs for v in re.findall(r">=\s*([\d.]+)", django)}
+    return {
+        "Framework :: Django",
+        *(f"Framework :: Django :: {version}" for version in djangos),
+        *(f"Programming Language :: Python :: {python}" for python, _django in pairs),
+    }
+
+
+def classifiers(pyproject):
+    """[project]'s classifiers, comments dropped. Read as text: tomllib may be missing."""
+    lines = (line.split("#")[0] for line in toml_section(pyproject, "project"))
+    found = re.search(r"^classifiers\s*=\s*\[(.*?)\]", "\n".join(lines), re.MULTILINE | re.DOTALL)
+    return set(re.findall(r"""["']([^"']+)["']""", found.group(1))) if found else set()
+
+
+def outdated_classifiers(got, want):
+    """The Django and Python versions in `got` that `want` doesn't have. A bare major version
+    (`Python :: 3`) is fine while one of its releases is supported."""
+    version = re.compile(r"(Framework :: Django|Programming Language :: Python) :: \d+(\.\d+)?")
+    return {
+        name
+        for name in got - want
+        if version.fullmatch(name) and not any(w.startswith(f"{name}.") for w in want)
+    }
+
+
+def by_version(names):
+    """Sorted with 3.9 before 3.10."""
+    return sorted(
+        names, key=lambda name: [int(n) if n.isdigit() else n for n in re.split(r"(\d+)", name)]
+    )
+
+
 def nox_pairs(text):
     """(python, django) pairs from noxfile.py's `_MATRIX = {python: [django, ...]}`."""
     for node in ast.walk(ast.parse(text)):
@@ -243,6 +279,7 @@ def audit(project):
     if missing:
         report(".pre-commit-config.yaml", f"prek hooks missing: {', '.join(sorted(missing))}")
 
+    want_pairs = workflow_pairs(template(".github/workflows/test.yml"))
     if pyproject is None:
         report("pyproject.toml", "pyproject.toml is missing")
     else:
@@ -261,10 +298,14 @@ def audit(project):
         for key in ("Homepage", "Source", "Issues", "Changelog"):
             if not re.search(rf"^{key} = ", pyproject, re.MULTILINE):
                 report("urls", f"pyproject.toml's [project.urls] has no {key}")
+        got, want = classifiers(pyproject), version_classifiers(want_pairs)
+        if missing := by_version(want - got):
+            report("classifiers", f"pyproject.toml's classifiers: add {', '.join(missing)}")
+        if outdated := by_version(outdated_classifiers(got, want)):
+            report("classifiers", f"pyproject.toml's classifiers: remove {', '.join(outdated)}")
     if found := has_dunder_version(project):
         report("version", f"{found} sets __version__: the version lives in pyproject.toml only")
 
-    want_pairs = workflow_pairs(template(".github/workflows/test.yml"))
     test_yml = root_file(".github/workflows/test.yml")
     if test_yml is None:
         report("test.yml", ".github/workflows/test.yml is missing")

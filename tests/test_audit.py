@@ -139,6 +139,91 @@ def test_a_matrix_pair_missing_from_the_noxfile_is_drift(library):
     assert messages(library) == ["noxfile.py's _MATRIX differs: missing 3.11/django>=5.2,<6.0"]
 
 
+def edit_classifiers(library, *replacements):
+    path = library / "pyproject.toml"
+    text = path.read_text()
+    for old, new in replacements:
+        assert old in text
+        text = text.replace(old, new)
+    path.write_text(text)
+
+
+def test_missing_version_classifiers_are_drift(library):
+    edit_classifiers(
+        library,
+        ('    "Framework :: Django",\n', ""),
+        ('    "Framework :: Django :: 6.1",\n', ""),
+        ('    "Programming Language :: Python :: 3.14",', '    # "Python :: 3.14",'),
+    )
+    assert messages(library) == [
+        "pyproject.toml's classifiers: add Framework :: Django, Framework :: Django :: 6.1, "
+        "Programming Language :: Python :: 3.14"
+    ]
+
+
+def test_a_pyproject_without_classifiers_is_drift(library):
+    edit_classifiers(library, ("classifiers = [", "keywords = ["))
+    (message,) = messages(library)
+    assert message.startswith("pyproject.toml's classifiers: add Framework :: Django, ")
+
+
+def test_unsupported_version_classifiers_are_drift(library):
+    edit_classifiers(
+        library,
+        (
+            '    "Framework :: Django :: 5.2",\n',
+            '    "Framework :: Django :: 4",\n'
+            '    "Framework :: Django :: 4.2",\n'
+            '    "Framework :: Django :: 5.2",\n'
+            '    "Programming Language :: Python :: 3.10",\n'
+            '    "Programming Language :: Python :: 3.9",\n',
+        ),
+    )
+    assert messages(library) == [
+        "pyproject.toml's classifiers: remove Framework :: Django :: 4, "
+        "Framework :: Django :: 4.2, Programming Language :: Python :: 3.9, "
+        "Programming Language :: Python :: 3.10"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (':: Python :: 3"', ':: Python :: 3 :: Only"'),
+        ('    "Programming Language :: Python :: 3",\n', ""),
+        ('    "Framework :: Django :: 5.2",\n', '  "Framework :: Django :: 5.2", # LTS\n'),
+        ("4 - Beta", "5 - Production/Stable"),
+        ("OS Independent", "MacOS"),
+        (
+            '    "Framework :: Django :: 5.2",\n    "Framework :: Django :: 6.0",\n',
+            '    "Framework :: Django :: 6.0",\n    "Framework :: Django :: 5.2",\n',
+        ),
+    ],
+)
+def test_other_classifier_differences_are_not_drift(library, old, new):
+    edit_classifiers(library, (old, new))
+    assert messages(library) == []
+
+
+def test_the_classifier_check_can_be_skipped(library):
+    edit_classifiers(library, ('    "Framework :: Django :: 6.0",\n', ""))
+    path = library / "pyproject.toml"
+    path.write_text(
+        path.read_text() + '\n[tool.django-lib-conventions.skip]\nclassifiers = "6.1 only"\n'
+    )
+    assert messages(library) == []
+
+
+def test_the_templates_classifiers_match_its_matrix():
+    """The audit takes the versions from test.yml, so a new series there needs its classifier."""
+    want = audit.version_classifiers(
+        audit.workflow_pairs(audit.template(".github/workflows/test.yml"))
+    )
+    got = audit.classifiers(audit.template("pyproject.toml"))
+    assert want <= got
+    assert audit.outdated_classifiers(got, want) == set()
+
+
 @pytest.mark.parametrize(
     ("removed", "message"),
     [
