@@ -32,6 +32,9 @@ dj-bebop is the one exception, because public libraries' docs already point to i
   stage.
 - `.claude/hooks/guard.py`: the Claude Code hooks each library's `.claude/settings.json` runs.
   Per-repo settings are in that repo's `.claude/guard.json`.
+- `.claude/skills/triage/`: the `/triage` skill, which ranks the open issues and PRs of every
+  library, and of the repos in `triage.local.txt` (gitignored, one `owner/name` per line). To use
+  it from any project, symlink the folder into `~/.claude/skills/`.
 - `django-suite.justfile`: the Django-suite recipes, imported with
   `import? '../django-lib-conventions/django-suite.justfile'`.
 - `release.justfile`: the `release` recipe, imported the same way. A library that keeps a
@@ -52,5 +55,5 @@ doesn't check needs a test in `tests/test_audit.py`, or the next drift goes unse
 ```bash
 just sync    # uv sync and prek's git hook
 just audit   # every library in both lists; `just audit ../dj-mint` for one
-just check   # lint, ty, and the tests for the hook and the audit
+just check   # lint, ty, and the tests for the hook, the audit and the triage skill
 ```
