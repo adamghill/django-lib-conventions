@@ -237,6 +237,16 @@ def test_ci_that_spends_minutes_on_docs_or_stale_runs_is_drift(library, removed,
     assert messages(library) == [message]
 
 
+@pytest.mark.parametrize("job", ["test", "lint", "build"])
+def test_a_job_that_runs_on_draft_prs_is_drift(library, job):
+    path = library / ".github" / "workflows" / "test.yml"
+    text = path.read_text()
+    condition = "    if: github.event_name == 'push' || !github.event.pull_request.draft\n"
+    assert f"  {job}:\n{condition}" in text
+    path.write_text(text.replace(f"  {job}:\n{condition}", f"  {job}:\n"))
+    assert messages(library) == [f"test.yml runs on draft PRs: {job}"]
+
+
 def test_a_private_repos_manual_only_ci_passes(library):
     path = library / ".github" / "workflows" / "test.yml"
     text = path.read_text()
