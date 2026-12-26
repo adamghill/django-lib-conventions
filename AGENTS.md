@@ -15,6 +15,7 @@ Each library is checked out beside this repo, and its `AGENTS.md` names the laye
   `dj-lsp/python`.
 - dj-angles: this repo only.
 - dj-cinch: this repo only.
+- dj-raincheck: this repo only.
 
 Add a library here and to `LIBRARIES` in `audit.py` when it starts following these
 conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't
