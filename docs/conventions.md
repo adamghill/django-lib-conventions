@@ -109,7 +109,9 @@ references for anything the templates don't cover.
 - **The version lives only in `pyproject.toml`.** No `__version__` in the package; code that
   needs it calls `importlib.metadata.version()`.
 - **`pyproject.toml` metadata:** `authors`, `classifiers` (Django and Python versions, OS),
-  and `[project.urls]` (Homepage, Source, Issues on GitHub). Pure-Python libraries build with
+  and `[project.urls]` (Homepage, Source, Issues on GitHub). The classifiers list
+  `Framework :: Django` and exactly the Django and Python versions in the supported matrix
+  (`just audit` compares them with the template's `test.yml`). Pure-Python libraries build with
   hatchling; a library with a Rust extension builds with maturin (dj-mint, dj-encore).
 - **Supported matrix: Python 3.11–3.14 × Django 5.2/6.0/6.1, only the pairs Django supports.**
   One list in `noxfile.py` (`just matrix` runs it locally) and the same pairs in
