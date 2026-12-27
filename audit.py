@@ -65,6 +65,7 @@ RECIPES = (
     "lint",
     "fmt",
     "type",
+    "complexity",
     "check",
     "build",
     "release",

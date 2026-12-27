@@ -69,6 +69,8 @@ A rule that starts with "if the library ..." applies only to libraries that do t
   `in {...}`, `PLW0108` inlining a lambda), `PLC0415` (imports inside functions are deliberate:
   app registry, startup time), `FBT`/`ARG`/`N` (signatures and names copy Django's), `DTZ`
   (naive datetimes match Django when `USE_TZ` is off).
+- **A high complexity score is a reason to look, not a reason to split.** `just complexity [MAX]`
+  lists the functions over a cyclomatic complexity of 10. It isn't part of `just check` or CI.
 - **ty checks package code only** (`[tool.ty.src] include`). Tests lean on Django's dynamic
   attributes (`Model.objects`), which ty can't see; django-stubs doesn't help, because its mypy
   plugin doesn't run under ty and its stubs leave out the internals these libraries use.
@@ -162,6 +164,7 @@ references for anything the templates don't cover.
 - **`justfile` recipes with the same names and meanings:** `sync` (set up `.venv`, building any
   extension), `test`, `coverage` (the lines and branches the tests miss), `matrix` (the CI matrix
   via nox), `bench`, `lint` (check only), `fmt` (format and fix), `type` (ty on the package code),
+  `complexity` (the package's most complex functions, report only),
   `check` (lint, type, test), `build` (the sdist and wheel into `dist/`), `release` (from
   `release.justfile`). A library adds its own recipes next to them. `sync` also installs prek's git hook. dj-mint's `build` differs: it builds the Rust extension into the
   venv (`maturin develop --release`); its wheels come from `release.yml`.
