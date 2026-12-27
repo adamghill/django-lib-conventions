@@ -45,6 +45,7 @@ LIBRARIES = (
     "dj-raincheck",
     "dj-typed-models",
     "django-new",
+    "coltrane",
 )
 LOCAL_LIBRARIES = os.path.join(HERE, "libraries.local.txt")
 
