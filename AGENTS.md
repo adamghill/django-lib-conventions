@@ -18,6 +18,7 @@ Each library is checked out beside this repo, and its `AGENTS.md` names the laye
 - dj-raincheck: this repo only.
 - dj-typed-models: this repo only.
 - django-new: this repo only. It's a command that creates Django projects, not an app.
+- coltrane: this repo only.
 
 Add a library here and to `LIBRARIES` in `audit.py` when it starts following these
 conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't
