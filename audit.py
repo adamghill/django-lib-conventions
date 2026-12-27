@@ -35,6 +35,7 @@ TEMPLATES = os.path.join(HERE, "templates")
 # Python projects beside this repo, as paths from the parent folder. Public ones only: the rest
 # go in libraries.local.txt (gitignored), one path per line.
 LIBRARIES = (
+    "dj-bebop",
     "dj-mint",
     "dj-spry",
     "dj-encore",
