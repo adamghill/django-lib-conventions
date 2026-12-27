@@ -54,7 +54,19 @@ AT_ROOT = (".claude/settings.json", "CLAUDE.md")
 # Kept under another name in templates/: prek would run a .pre-commit-config.yaml there as a
 # nested project. A new library copies it to the name on the right.
 RENAMED = {"pre-commit-config.yaml": ".pre-commit-config.yaml"}
-RECIPES = ("sync", "test", "matrix", "bench", "lint", "fmt", "type", "check", "build", "release")
+RECIPES = (
+    "sync",
+    "test",
+    "coverage",
+    "matrix",
+    "bench",
+    "lint",
+    "fmt",
+    "type",
+    "check",
+    "build",
+    "release",
+)
 # The major version of each GitHub action, in every workflow. setup-uv stays at v7: later releases
 # have no major tag to follow.
 ACTIONS = {
@@ -65,7 +77,7 @@ ACTIONS = {
     "actions/upload-artifact": "v7",
     "astral-sh/setup-uv": "v7",
 }
-GITIGNORE = (".venv/", "__pycache__/", "dist/")
+GITIGNORE = (".venv/", "__pycache__/", "dist/", ".coverage")
 SUITE_IMPORT = "../django-lib-conventions/django-suite.justfile"
 
 
@@ -308,6 +320,15 @@ def audit(project):
         ):
             if line not in pyproject.splitlines():
                 report(check, f"pyproject.toml has no `{line}`")
+        if not re.search(r"""["']pytest-cov\b""", pyproject):
+            report("coverage", "pyproject.toml's dev group has no pytest-cov")
+        if "branch = true" not in toml_section(pyproject, "tool.coverage.run"):
+            report("coverage", "[tool.coverage.run] has no `branch = true`")
+        if any(
+            line.startswith("fail_under")
+            for line in toml_section(pyproject, "tool.coverage.report")
+        ):
+            report("coverage", "[tool.coverage.report] sets fail_under: coverage isn't a target")
         for key in ("Homepage", "Source", "Issues", "Changelog"):
             if not re.search(rf"^{key} = ", pyproject, re.MULTILINE):
                 report("urls", f"pyproject.toml's [project.urls] has no {key}")

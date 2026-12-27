@@ -84,6 +84,26 @@ def test_a_missing_recipe_is_drift(library):
     assert messages(library) == ["justfile has no `build` recipe"]
 
 
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ('    "pytest-cov",\n', "", "pyproject.toml's dev group has no pytest-cov"),
+        ("branch = true\n", "", "[tool.coverage.run] has no `branch = true`"),
+        (
+            "show_missing = true\n",
+            "show_missing = true\nfail_under = 100\n",
+            "[tool.coverage.report] sets fail_under: coverage isn't a target",
+        ),
+    ],
+)
+def test_coverage_config_drift(library, old, new, message):
+    path = library / "pyproject.toml"
+    text = path.read_text()
+    assert old in text
+    path.write_text(text.replace(old, new))
+    assert messages(library) == [message]
+
+
 def test_a_dunder_version_is_drift(library):
     (library / "src" / "dj_example" / "__init__.py").write_text('__version__ = "1.0"\n')
     assert messages(library) == [
