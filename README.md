@@ -17,6 +17,7 @@ Note: this was made with the help of AI/LLMs, and much of it is written for codi
 - [dj-cinch](https://github.com/adamghill/dj-cinch): combines and minifies a template's JavaScript and CSS into cached files
 - [dj-raincheck](https://github.com/adamghill/dj-raincheck): runs functions in the background after the response, without a separate worker
 - [dj-typed-models](https://github.com/adamghill/dj-typed-models): defines Django models with Python type annotations
+- [django-new](https://github.com/adamghill/django-new): a command that creates Django projects and apps
 
 ## What's here
 
