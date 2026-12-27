@@ -11,6 +11,13 @@ A rule that starts with "if the library ..." applies only to libraries that do t
 
 - **Pin every found bug as its own test, then mutation-check it.** Put the bug back and confirm
   the test fails. Many first drafts of such tests passed with the bug still present.
+- **Use coverage to find untested behavior, not as a target.** `just coverage` (`pytest-cov`)
+  lists the lines and branches the tests miss. Before a release, and for new code, look at each
+  miss: test it, delete it if nothing can reach it, or leave it on purpose. Don't write a test
+  only to raise the number, and don't set `fail_under`: a covered line has run, which doesn't
+  mean a test would notice it break. It isn't part of `just check` or CI. A library where a missed
+  branch is costly (escaping, security, writing data) can ask for full branch coverage of that
+  module in its own `AGENTS.md`.
 - **If the library patches Django, run Django's own test suite** with it installed:
   `just test-django-suite [modules]`. The recipe clones the matching Django release into
   `.cache/django-<version>` once and runs it with `ci/<suite_settings>.py`. If anything fails,
@@ -153,10 +160,10 @@ references for anything the templates don't cover.
   library together. `setup-uv` needs `activate-environment: true` where a job runs
   `uv pip install` or `python` without making its own venv.
 - **`justfile` recipes with the same names and meanings:** `sync` (set up `.venv`, building any
-  extension), `test`, `matrix` (the CI matrix via nox), `bench`, `lint` (check only), `fmt`
-  (format and fix), `type` (ty on the package code), `check` (lint, type, test), `build` (the
-  sdist and wheel into `dist/`), `release` (from `release.justfile`). A library adds its own recipes next to them. `sync` also
-  installs prek's git hook. dj-mint's `build` differs: it builds the Rust extension into the
+  extension), `test`, `coverage` (the lines and branches the tests miss), `matrix` (the CI matrix
+  via nox), `bench`, `lint` (check only), `fmt` (format and fix), `type` (ty on the package code),
+  `check` (lint, type, test), `build` (the sdist and wheel into `dist/`), `release` (from
+  `release.justfile`). A library adds its own recipes next to them. `sync` also installs prek's git hook. dj-mint's `build` differs: it builds the Rust extension into the
   venv (`maturin develop --release`); its wheels come from `release.yml`.
 
 ## Starting a library
