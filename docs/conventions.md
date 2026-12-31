@@ -78,7 +78,11 @@ A rule that starts with "if the library ..." applies only to libraries that do t
   ty can't follow gets an `assert` stating the invariant, or `# ty: ignore[rule] - <why>` on a
   hot path.
 - **prek runs on commit** (`.pre-commit-config.yaml`, `uvx prek install` once per clone, which
-  `just sync` does): file checks, then `just lint` and `just type`, plus `uv lock --check`.
+  `just sync` does): file checks, then `just lint` and `just type`, plus `uv lock --check` and
+  [troml](https://github.com/adamghill/troml), which checks the classifiers against
+  `requires-python`, the dependencies and `py.typed` when `pyproject.toml` or `py.typed` changes.
+  troml isn't in CI: it starts failing the day a new Python or Django is released, which would
+  fail unrelated PRs.
 - **Claude Code hooks.** `.claude/settings.json` in each repo runs this repo's
   `.claude/hooks/guard.py`, so django-lib-conventions is checked out beside the library. Its
   commands skip when the file is missing, so a checkout without it still works, without hooks.

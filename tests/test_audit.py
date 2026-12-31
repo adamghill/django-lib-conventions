@@ -244,6 +244,12 @@ def test_other_classifier_differences_are_not_drift(library, old, new):
     assert messages(library) == []
 
 
+def test_a_missing_hook_is_drift(library):
+    path = library / ".pre-commit-config.yaml"
+    path.write_text(path.read_text().replace("- id: troml\n", "- id: other\n"))
+    assert messages(library) == ["prek hooks missing: troml"]
+
+
 def test_the_classifier_check_can_be_skipped(library):
     edit_classifiers(library, ('    "Framework :: Django :: 6.0",\n', ""))
     path = library / "pyproject.toml"
