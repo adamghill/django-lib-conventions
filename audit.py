@@ -81,6 +81,8 @@ ACTIONS = {
     "actions/upload-artifact": "v7",
     "astral-sh/setup-uv": "v7",
 }
+# The pin for a project that builds with uv_build (hatchling and maturin are fine too)
+UV_BUILD = "uv_build>=0.13.0,<0.14.0"
 GITIGNORE = (".venv/", "__pycache__/", "dist/", ".coverage")
 SUITE_IMPORT = "../django-lib-conventions/django-suite.justfile"
 
@@ -172,6 +174,14 @@ def classifiers(pyproject):
     lines = (line.split("#")[0] for line in toml_section(pyproject, "project"))
     found = re.search(r"^classifiers\s*=\s*\[(.*?)\]", "\n".join(lines), re.MULTILINE | re.DOTALL)
     return set(re.findall(r"""["']([^"']+)["']""", found.group(1))) if found else set()
+
+
+def uv_build_requirement(pyproject):
+    """The uv_build entry in [build-system]'s requires, or None if it uses another backend."""
+    lines = (line.split("#")[0] for line in toml_section(pyproject, "build-system"))
+    requires = re.search(r"^requires\s*=\s*\[(.*?)\]", "\n".join(lines), re.MULTILINE | re.DOTALL)
+    found = re.search(r"""["'](uv[_-]build\b[^"']*)["']""", requires.group(1)) if requires else None
+    return found.group(1) if found else None
 
 
 def outdated_classifiers(got, want):
@@ -324,6 +334,8 @@ def audit(project):
         ):
             if line not in pyproject.splitlines():
                 report(check, f"pyproject.toml has no `{line}`")
+        if (uv_build := uv_build_requirement(pyproject)) not in (None, UV_BUILD):
+            report("build-system", f"pyproject.toml builds with `{uv_build}`, not `{UV_BUILD}`")
         if not re.search(r"""["']pytest-cov\b""", pyproject):
             report("coverage", "pyproject.toml's dev group has no pytest-cov")
         if "branch = true" not in toml_section(pyproject, "tool.coverage.run"):

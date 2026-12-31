@@ -122,6 +122,8 @@ references for anything the templates don't cover.
   `Framework :: Django` and exactly the Django and Python versions in the supported matrix
   (`just audit` compares them with the template's `test.yml`). Pure-Python libraries build with
   hatchling; a library with a Rust extension builds with maturin (dj-mint, dj-encore).
+  A project that builds with `uv_build` instead uses the pin in `audit.py`'s `UV_BUILD`
+  (`just audit` checks): with the 0.8 pin, sdists had GNU tar headers instead of the standard pax.
 - **Supported matrix: Python 3.11–3.15 × Django 5.2/6.0/6.1, every pair Django supports and no
   other.** Django's [install FAQ](https://docs.djangoproject.com/en/dev/faq/install/) lists them,
   with the patch release that added a newer Python (3.14 in 5.2.8, 3.15 in 6.1.3).

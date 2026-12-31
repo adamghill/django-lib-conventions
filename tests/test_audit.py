@@ -104,6 +104,25 @@ def test_coverage_config_drift(library, old, new, message):
     assert messages(library) == [message]
 
 
+@pytest.mark.parametrize(
+    ("requires", "drift"),
+    [
+        ('["uv_build>=0.8.12,<0.9.0"]', "uv_build>=0.8.12,<0.9.0"),
+        ('[\n    "uv_build", # any\n]', "uv_build"),
+        (f'["{audit.UV_BUILD}"]', None),
+        ('["maturin>=1.5,<2"]', None),
+    ],
+)
+def test_an_old_uv_build_pin_is_drift(library, requires, drift):
+    path = library / "pyproject.toml"
+    text = path.read_text()
+    assert 'requires = ["hatchling>=1.24"]' in text
+    path.write_text(text.replace('requires = ["hatchling>=1.24"]', f"requires = {requires}"))
+    assert messages(library) == (
+        [f"pyproject.toml builds with `{drift}`, not `{audit.UV_BUILD}`"] if drift else []
+    )
+
+
 def test_a_dunder_version_is_drift(library):
     (library / "src" / "dj_example" / "__init__.py").write_text('__version__ = "1.0"\n')
     assert messages(library) == [
