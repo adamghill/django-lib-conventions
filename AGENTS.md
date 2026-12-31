@@ -19,6 +19,8 @@ Each library is checked out beside this repo, and its `AGENTS.md` names the laye
 - dj-typed-models: this repo only.
 - django-new: this repo only. It's a command that creates Django projects, not an app.
 - coltrane: this repo only.
+- troml: this repo only. It's a linter for classifiers and doesn't use Django, so the Django rules
+  don't apply.
 
 Add a library here and to `LIBRARIES` in `audit.py` when it starts following these
 conventions (`docs/new-library.md`, stage 5). This repo is public: until a library is too, don't

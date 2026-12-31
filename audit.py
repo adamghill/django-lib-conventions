@@ -47,6 +47,7 @@ LIBRARIES = (
     "dj-typed-models",
     "django-new",
     "coltrane",
+    "troml",
 )
 LOCAL_LIBRARIES = os.path.join(HERE, "libraries.local.txt")
 

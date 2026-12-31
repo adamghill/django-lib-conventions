@@ -19,6 +19,7 @@ Note: this was made with the help of AI/LLMs, and much of it is written for codi
 - [dj-typed-models](https://github.com/adamghill/dj-typed-models): defines Django models with Python type annotations
 - [django-new](https://github.com/adamghill/django-new): a command that creates Django projects and apps
 - [coltrane](https://github.com/adamghill/coltrane): a minimal app framework for content sites
+- [troml](https://github.com/adamghill/troml): a linter for the classifiers of a Python package
 
 ## What's here
 
