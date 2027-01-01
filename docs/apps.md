@@ -40,6 +40,9 @@ the frontend, tenancy or encryption: those depend on what the app is for.
 - **No HSTS** (`SECURE_HSTS_SECONDS`). Browsers remember it, so a problem with HTTPS, or with a
   subdomain, can't be undone from the server until it expires. The redirect and the secure cookies
   stay. Silence the check for it (`security.W004`) with this reason.
+- **The admin's path comes from `ADMIN_URL_PATH`,** never a fixed `/admin/`, which bots try on every
+  site. It defaults to `admin` in development only. Production has no admin until the variable is
+  set, to something that can't be guessed.
 - **Errors are reported somewhere that a person sees them,** from the web process, the worker and
   the scheduler. Nothing personal goes along with them unless an ADR says so.
 - Default: Postgres, through `DATABASE_URL`.
