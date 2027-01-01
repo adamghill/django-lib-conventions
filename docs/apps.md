@@ -35,8 +35,8 @@ the frontend, tenancy or encryption: those depend on what the app is for.
 - **Development tools are in the `dev` group,** so the production image doesn't have them, and
   settings only add them in development (debug toolbar, browser reload, dj-spry).
 - **Production sets** `SECURE_PROXY_SSL_HEADER` (behind a proxy that sets the header itself),
-  `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` and `CSRF_TRUSTED_ORIGINS`. `manage.py check --deploy` with production's settings reports nothing
-  that isn't explained.
+  `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` and `CSRF_TRUSTED_ORIGINS`.
+  `manage.py check --deploy` with production's settings reports nothing that isn't explained.
 - **No HSTS** (`SECURE_HSTS_SECONDS`). Browsers remember it, so a problem with HTTPS, or with a
   subdomain, can't be undone from the server until it expires. The redirect and the secure cookies
   stay. Silence the check for it (`security.W004`) with this reason.
@@ -83,9 +83,14 @@ the frontend, tenancy or encryption: those depend on what the app is for.
   CSS and JavaScript. An app with a JavaScript build uses that build's names.
 - **They are made when the image is built,** and not when a container starts or during a request. A
   build that fails then stops the deploy, and every container has the same files.
-- With dj-cinch that is `{"ENABLED": not DEBUG, "OFFLINE": not DEBUG}`, `manage.py compress` after
-  `collectstatic`, and a `WHITENOISE_IMMUTABLE_FILE_TEST` for its folder. A block can't depend on the
-  request, so a test compresses the templates and loads the pages.
+- With dj-cinch that is `{"ENABLED": not DEBUG, "OFFLINE": not DEBUG}`, and `manage.py compress` after
+  `collectstatic`. A block can't depend on the request, so a test compresses the templates and loads
+  the pages.
+- **`WHITENOISE_IMMUTABLE_FILE_TEST` is only needed for names that Django didn't hash,** such as
+  dj-cinch's or Vite's. Without it those files work, but are kept for 60 seconds. It replaces
+  WhiteNoise's own test, so the pattern has to match every kind of name that the app has. For
+  dj-cinch, with or without a manifest storage, it is `r"[./][0-9a-f]{12}\.\w+$"`
+  ([why](https://github.com/adamghill/dj-cinch/blob/main/docs/scenarios.md#whitenoise)).
 
 ## Background work
 
