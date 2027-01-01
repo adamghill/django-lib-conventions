@@ -105,6 +105,29 @@ def test_coverage_config_drift(library, old, new, message):
 
 
 @pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        (
+            " --typeguard-packages=dj_example",
+            "",
+            "pytest's addopts has no `--typeguard-packages=`",
+        ),
+        (
+            'dependencies = ["django>=5.2"]',
+            'dependencies = [\n    "django>=5.2",\n    "typeguard>=4",\n]',
+            "typeguard is a dependency of the package, not only of its tests",
+        ),
+    ],
+)
+def test_typeguard_drift(library, old, new, message):
+    path = library / "pyproject.toml"
+    text = path.read_text()
+    assert old in text
+    path.write_text(text.replace(old, new))
+    assert messages(library) == [message]
+
+
+@pytest.mark.parametrize(
     ("requires", "drift"),
     [
         ('["uv_build>=0.8.12,<0.9.0"]', "uv_build>=0.8.12,<0.9.0"),
