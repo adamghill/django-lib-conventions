@@ -339,9 +339,16 @@ def audit(project):
             report("build-system", f"pyproject.toml builds with `{uv_build}`, not `{UV_BUILD}`")
         if not re.search(r"""["']pytest-cov\b""", pyproject):
             report("coverage", "pyproject.toml's dev group has no pytest-cov")
+        ini_options = toml_section(pyproject, "tool.pytest.ini_options")
+        if ini_options:
+            report(
+                "pytest", "pytest's settings are in [tool.pytest.ini_options], not [tool.pytest]"
+            )
+        elif not re.search(r"""["']pytest\s*>=\s*(9|[1-9]\d)\b""", pyproject):
+            report("pytest", "the dev group has no `pytest>=9`: older ones ignore [tool.pytest]")
         if not any(
             "--typeguard-packages=" in line
-            for line in toml_section(pyproject, "tool.pytest.ini_options")
+            for line in toml_section(pyproject, "tool.pytest") + ini_options
         ):
             report("typeguard", "pytest's addopts has no `--typeguard-packages=`")
         if any(

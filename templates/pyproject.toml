@@ -39,7 +39,7 @@ Changelog = "https://github.com/adamghill/{{name}}/blob/main/CHANGELOG.md"
 dev = [
     "ruff",
     "ty",
-    "pytest",
+    "pytest>=9",  # the first that reads [tool.pytest]
     "pytest-cov",
     "pytest-django>=4.9",
     "typeguard>=4",
@@ -52,13 +52,13 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["src/{{module}}"]
 
-[tool.pytest.ini_options]
+[tool.pytest]
 # tests/bench configures Django differently; run it separately.
 testpaths = ["tests/unit"]
 pythonpath = ["tests", "src"]
 # pytest-django is only used for its helpers; Django is configured by testapp.settings.
 # typeguard checks the types of every call in the tests. It is never a dependency of the package.
-addopts = "-p no:django --typeguard-packages={{module}}"
+addopts = ["-p", "no:django", "--typeguard-packages={{module}}"]
 
 [tool.coverage.run]
 branch = true

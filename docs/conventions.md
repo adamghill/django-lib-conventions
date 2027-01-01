@@ -55,6 +55,9 @@ adds its own rules. A layer or a repo may be stricter than this document. It doe
   A module global set from another module gets an annotation (`_ON: bool = False`); a narrowing
   ty can't follow gets an `assert` stating the invariant, or `# ty: ignore[rule] - <why>` on a
   hot path.
+- **pytest's settings are in `[tool.pytest]`**, not `[tool.pytest.ini_options]`, with `pytest>=9` in
+  the dev group: older versions ignore the table without a warning. Its values are real TOML, so
+  `addopts` is a list with one argument per item: `["-m", "not slow"]`.
 - **typeguard checks types while the tests run, and only then.** `typeguard` is in the dev group,
   and pytest's `addopts` has `--typeguard-packages=<module>`. That checks every function with type
   hints that a test calls, without decorators, and finds what ty can't: a hint that is wrong about

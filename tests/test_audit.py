@@ -108,7 +108,7 @@ def test_coverage_config_drift(library, old, new, message):
     ("old", "new", "message"),
     [
         (
-            " --typeguard-packages=dj_example",
+            ', "--typeguard-packages=dj_example"',
             "",
             "pytest's addopts has no `--typeguard-packages=`",
         ),
@@ -120,6 +120,29 @@ def test_coverage_config_drift(library, old, new, message):
     ],
 )
 def test_typeguard_drift(library, old, new, message):
+    path = library / "pyproject.toml"
+    text = path.read_text()
+    assert old in text
+    path.write_text(text.replace(old, new))
+    assert messages(library) == [message]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        (
+            "[tool.pytest]",
+            "[tool.pytest.ini_options]",
+            "pytest's settings are in [tool.pytest.ini_options], not [tool.pytest]",
+        ),
+        (
+            '"pytest>=9"',
+            '"pytest>=8.4"',
+            "the dev group has no `pytest>=9`: older ones ignore [tool.pytest]",
+        ),
+    ],
+)
+def test_pytest_settings_drift(library, old, new, message):
     path = library / "pyproject.toml"
     text = path.read_text()
     assert old in text
