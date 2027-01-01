@@ -339,6 +339,15 @@ def audit(project):
             report("build-system", f"pyproject.toml builds with `{uv_build}`, not `{UV_BUILD}`")
         if not re.search(r"""["']pytest-cov\b""", pyproject):
             report("coverage", "pyproject.toml's dev group has no pytest-cov")
+        if not any(
+            "--typeguard-packages=" in line
+            for line in toml_section(pyproject, "tool.pytest.ini_options")
+        ):
+            report("typeguard", "pytest's addopts has no `--typeguard-packages=`")
+        if any(
+            re.match(r"""[^#]*["']typeguard\b""", x) for x in toml_section(pyproject, "project")
+        ):
+            report("typeguard", "typeguard is a dependency of the package, not only of its tests")
         if "branch = true" not in toml_section(pyproject, "tool.coverage.run"):
             report("coverage", "[tool.coverage.run] has no `branch = true`")
         if any(

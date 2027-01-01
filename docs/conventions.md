@@ -55,6 +55,18 @@ adds its own rules. A layer or a repo may be stricter than this document. It doe
   A module global set from another module gets an annotation (`_ON: bool = False`); a narrowing
   ty can't follow gets an `assert` stating the invariant, or `# ty: ignore[rule] - <why>` on a
   hot path.
+- **typeguard checks types while the tests run, and only then.** `typeguard` is in the dev group,
+  and pytest's `addopts` has `--typeguard-packages=<module>`. That checks every function with type
+  hints that a test calls, without decorators, and finds what ty can't: a hint that is wrong about
+  the values Django really passes. Fix the hint when the code was right.
+  It is never a dependency of the package, where every user would pay for it at each start and
+  call. Check settings and other input with `isinstance` and a message of your own.
+  - Modules that were imported before the plugin starts aren't checked. If typeguard warns about
+    that, a `pytest_configure` that sets up Django needs `@pytest.hookimpl(trylast=True)`. `-p
+    no:warnings` can hide the warning, so return a wrong type once and see a test fail.
+  - It only looks at the first item of a list or dict.
+  - A repo with few type hints, or whose tests compare its speed or calls with stock Django, can
+    leave it out, with the reason in its `AGENTS.md` (and, for a library, in the audit's `skip`).
 - **prek runs on commit** (`.pre-commit-config.yaml`, `uvx prek install` once per clone, which
   `just sync` does): file checks, then `just lint` and `just type`, plus `uv lock --check` and,
   in a library, [troml](https://github.com/adamghill/troml), which checks the classifiers against
