@@ -1,7 +1,7 @@
 # Starting a new library
 
-How a library goes from an idea to a release. [`conventions.md`](conventions.md) holds the rules a
-library follows once it exists. This page is the order of work before that. Each stage ends with a
+How a library goes from an idea to a release. [`conventions.md`](conventions.md) and
+[`libraries.md`](libraries.md) hold the rules a library follows once it exists. This page is the order of work before that. Each stage ends with a
 gate. A library that can't pass a gate stops there, and the reason is written down.
 
 The examples come from [dj-mint](https://github.com/adamghill/dj-mint) and
@@ -88,7 +88,7 @@ way:
   hold. Count calls rather than time where you can (dj-mint
   [ADR 0016](https://github.com/adamghill/dj-mint/blob/main/docs/adr/0016-gate-call-counts-not-time.md)).
 - **Fuzz against stock, run Django's own suite, and pin every bug you find as its own test**
-  ([`conventions.md`](conventions.md#testing), Testing).
+  ("Testing" in [`conventions.md`](conventions.md#testing) and [`libraries.md`](libraries.md#testing)).
 
 **Gate:** a person's judgment. It works well, and it's worth putting in front of others.
 
@@ -123,7 +123,7 @@ Do this once the library has earned its place, usually after the first working v
   PyPI.
 - **Release** with `just release X.Y.Z`, once `CHANGELOG.md`'s `## Unreleased` says what the
   first version does, then `git push origin main X.Y.Z`
-  ([`conventions.md`](conventions.md#packaging-and-release)). Add a PyPI badge to the README.
+  ([`libraries.md`](libraries.md#packaging-and-release)). Add a PyPI badge to the README.
 
 **Gate:** the release workflow publishes, and a fresh `pip install` plus adding the app to
 `INSTALLED_APPS` works.

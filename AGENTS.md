@@ -1,6 +1,6 @@
 # AGENTS.md
 
-How a family of Django libraries is built, in one place: the conventions, the Claude Code
+How a family of Django libraries (and, as a draft, apps) is built, in one place: the conventions, the Claude Code
 hooks, the shared `just` recipes, and the files every library starts from. It isn't a package
 and isn't published to PyPI.
 
@@ -29,8 +29,11 @@ name it in a committed file or a commit message. List it in `libraries.local.txt
 
 ## What's here
 
-- `docs/conventions.md`: the rules. A rule goes here when it holds for every library. A rule
-  for some libraries goes in their layer (dj-bebop's) or their own `AGENTS.md`.
+- `docs/conventions.md`: the shared rules. A rule goes here when it holds for every library and
+  app. A rule for some libraries goes in their layer (dj-bebop's) or their own `AGENTS.md`.
+- `docs/libraries.md`: the rules for every library. "This repo" in the list above means both.
+- `docs/apps.md`: the rules for apps, a draft. The audit only knows libraries, so don't add an app
+  to either list yet.
 - `docs/new-library.md`: how a library goes from an idea to a release, with a gate at each
   stage.
 - `.claude/hooks/guard.py`: the Claude Code hooks each library's `.claude/settings.json` runs.
@@ -51,7 +54,7 @@ name it in a committed file or a commit message. List it in `libraries.local.txt
 
 ## Changing a rule
 
-Change `docs/conventions.md`, the template that carries it, and every library in the same
+Change the document in `docs/` that holds it, the template that carries it, and every library in the same
 session, then run `just audit`: it should report nothing new. A template change that the audit
 doesn't check needs a test in `tests/test_audit.py`, or the next drift goes unseen.
 
