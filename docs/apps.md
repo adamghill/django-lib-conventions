@@ -86,11 +86,11 @@ the frontend, tenancy or encryption: those depend on what the app is for.
 - With dj-cinch that is `{"ENABLED": not DEBUG, "OFFLINE": not DEBUG}`, and `manage.py compress` after
   `collectstatic`. A block can't depend on the request, so a test compresses the templates and loads
   the pages.
-- **`WHITENOISE_IMMUTABLE_FILE_TEST` is only needed for names that Django didn't hash,** such as
-  dj-cinch's or Vite's. Without it those files work, but are kept for 60 seconds. It replaces
-  WhiteNoise's own test, so the pattern has to match every kind of name that the app has. For
-  dj-cinch, with or without a manifest storage, it is `r"[./][0-9a-f]{12}\.\w+$"`
-  ([why](https://github.com/adamghill/dj-cinch/blob/main/docs/scenarios.md#whitenoise)).
+- **`WHITENOISE_IMMUTABLE_FILE_TEST` is only needed for hashes that WhiteNoise doesn't know,** such as
+  Vite's. Without it those files work, but are kept for 60 seconds. It knows Django's own, and
+  dj-cinch 0.3 and later sets it for its files
+  ([how](https://github.com/adamghill/dj-cinch/blob/main/docs/scenarios.md#whitenoise)). A setting
+  of the app's own replaces both, so its pattern has to match every kind of name that the app has.
 
 ## Background work
 
