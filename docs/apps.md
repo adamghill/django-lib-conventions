@@ -35,9 +35,11 @@ the frontend, tenancy or encryption: those depend on what the app is for.
 - **Development tools are in the `dev` group,** so the production image doesn't have them, and
   settings only add them in development (debug toolbar, browser reload, dj-spry).
 - **Production sets** `SECURE_PROXY_SSL_HEADER` (behind a proxy that sets the header itself),
-  `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` and
-  `CSRF_TRUSTED_ORIGINS`. `manage.py check --deploy` with production's settings reports nothing
-  that isn't explained. Start HSTS with a short time and raise it once every page works over HTTPS.
+  `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` and `CSRF_TRUSTED_ORIGINS`. `manage.py check --deploy` with production's settings reports nothing
+  that isn't explained.
+- **No HSTS** (`SECURE_HSTS_SECONDS`). Browsers remember it, so a problem with HTTPS, or with a
+  subdomain, can't be undone from the server until it expires. The redirect and the secure cookies
+  stay. Silence the check for it (`security.W004`) with this reason.
 - **Errors are reported somewhere that a person sees them,** from the web process, the worker and
   the scheduler. Nothing personal goes along with them unless an ADR says so.
 - Default: Postgres, through `DATABASE_URL`.
