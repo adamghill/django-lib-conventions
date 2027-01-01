@@ -25,7 +25,9 @@ Note: this was made with the help of AI/LLMs, and much of it is written for codi
 
 | Path | What it is |
 | --- | --- |
-| [`docs/conventions.md`](docs/conventions.md) | The rules: testing, supported versions, tooling, decision records, packaging and release |
+| [`docs/conventions.md`](docs/conventions.md) | The shared rules: testing, tooling, decision records, CI |
+| [`docs/libraries.md`](docs/libraries.md) | The rules for libraries: supported versions, Django's own test suite, packaging and release |
+| [`docs/apps.md`](docs/apps.md) | The rules for apps, a draft: structure, settings, background work, deploying |
 | [`docs/new-library.md`](docs/new-library.md) | How a library goes from an idea to a release, with a gate at each stage |
 | [`templates/`](templates) | The files a library starts from: `pyproject.toml`, `justfile`, `noxfile.py`, GitHub workflows and so on |
 | [`audit.py`](audit.py) | Compares libraries with `templates/` and reports each difference. It changes nothing |
