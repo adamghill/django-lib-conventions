@@ -8,9 +8,9 @@ requires-python = ">=3.11"
 package = false
 
 [dependency-groups]
-dev = ["ruff", "ty", "pytest"]
+dev = ["ruff", "ty", "pytest>=9"]
 
-[tool.pytest.ini_options]
+[tool.pytest]
 testpaths = ["tests"]
 
 [tool.ruff]
